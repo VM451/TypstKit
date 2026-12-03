@@ -76,12 +76,16 @@ lib_path() {
 
 # x86_64-apple-ios (Intel simulator) is a standard tier-2 rustc target
 # with prebuilt std — it does not need the nightly build-std path.
+# macabi (Mac Catalyst) is likewise a tier-2 rustc target with prebuilt
+# std. visionOS alone remains on the nightly build-std path.
 TIER2_TARGETS=(
     aarch64-apple-darwin
     x86_64-apple-darwin
     aarch64-apple-ios
     aarch64-apple-ios-sim
     x86_64-apple-ios
+    aarch64-apple-ios-macabi
+    x86_64-apple-ios-macabi
 )
 
 for target in "${TIER2_TARGETS[@]}"; do
@@ -91,7 +95,7 @@ done
 # --- Tier 3 (optional) -------------------------------------------------------
 
 if [ "$TIER3" = "1" ]; then
-    for target in aarch64-apple-ios-macabi x86_64-apple-ios-macabi aarch64-apple-visionos aarch64-apple-visionos-sim; do
+    for target in aarch64-apple-visionos aarch64-apple-visionos-sim; do
         cargo_build_std "$target"
     done
 fi
