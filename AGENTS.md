@@ -138,3 +138,28 @@ visionOS XROS 27.0).
   Remaining known work: integrate strip into build-xcframework.sh;
   physical-device validation (still blocked); DocC docs; visionOS
   tier-3; delete or demote the 0.1.0 GitHub release.
+
+## visionOS (tier-3) — validated and shipped in 0.2.0
+
+- Build path: nightly toolchain + `-Zbuild-std` (installed
+  `nightly --profile minimal --component rust-src`). Script handles it
+  with `--with-tier3`.
+- psm 0.1.32 (via stacker <- typst-eval) fails on visionos: its asm
+  platform conditional knows darwin/macos/ios/tvos but NOT visionos,
+  falling into ELF directives Mach-O rejects. Workaround integrated in
+  build-xcframework.sh: `CFLAGS_<target with underscores>=-DCFG_TARGET_OS_ios`
+  — visionOS arm64 uses identical Mach-O aapcs64 assembly. Proper fix
+  should be upstreamed to psm eventually.
+- DEVELOPER_DIR must be exported for tier-3 cc builds (cc crate SDK
+  detection invokes xcrun; xcode-select here points at CLT).
+- XROS_DEPLOYMENT_TARGET=1.0 for full device coverage (visionOS 27
+  era toolchain still accepts it; objects verified platform 11 device /
+  12 simulator, minos 1.0).
+- Nested agent-heavyweight DEADLOCKS: never wrap build-xcframework.sh
+  itself in agent-heavyweight — the script already serializes internally.
+- Do NOT re-strip an already-copied xcframework slice: strip happens in
+  place at assembly; the archives in rust/target stay pristine.
+- scripts/test-visionos-sim.sh runs the compile on the visionOS
+  simulator (needs `xcodebuild -downloadPlatform visionOS` once, multi-GB).
+- Release 0.2.0 = six slices, 300 MB zip, checksum
+  dece304a2e6444163ed31c27a77c77c0fe12207956c9dc114a84c6e8e934486b
