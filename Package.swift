@@ -24,10 +24,12 @@ let ffiCoreTarget: Target = useLocal
 
 let package = Package(
     name: "TypstKit",
+    // visionOS is intentionally not declared yet: the XCFramework ships
+    // no visionos slice (tier-3, requires nightly build-std), so declaring
+    // it would mislead consumers into unbuildable configurations.
     platforms: [
         .iOS(.v16),
-        .macOS(.v13),
-        .visionOS(.v27)
+        .macOS(.v13)
     ],
     products: [
         .library(name: "TypstKit", targets: ["TypstKit"])
