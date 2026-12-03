@@ -43,6 +43,12 @@ struct PackageTests {
         diagnostic.message = "some other error"
         specs = TypstCompiler.missingPackageSpecs(in: [diagnostic])
         #expect(specs.isEmpty)
+
+        // Typst wraps file errors in parentheses; the closing paren must
+        // not corrupt the extracted spec (regression test).
+        diagnostic.message = "failed to load file (typstkit-package-missing:@preview/a2c-nums:0.0.1)"
+        specs = TypstCompiler.missingPackageSpecs(in: [diagnostic])
+        #expect(specs == [TypstPackageSpec(namespace: "preview", name: "a2c-nums", version: "0.0.1")])
     }
 
     @Test("Cache layout listing and clearing")

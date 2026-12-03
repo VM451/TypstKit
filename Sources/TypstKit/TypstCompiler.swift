@@ -157,11 +157,20 @@ public actor TypstCompiler {
     /// sentinel diagnostics (`typstkit-package-missing:@preview/x:1.0.0`).
     static func missingPackageSpecs(in diagnostics: [TypstDiagnostic]) -> Set<TypstPackageSpec> {
         var specs: Set<TypstPackageSpec> = []
+        // Typst wraps raw file errors as `failed to load file (<error>)`,
+        // so the sentinel is commonly followed by a closing parenthesis.
+        // Terminate the token at the first character that cannot appear in
+        // a spec rather than only at whitespace.
+        let terminators = CharacterSet.alphanumerics
+            .union(CharacterSet(charactersIn: "-_.@/:+"))
+            .inverted
         for diagnostic in diagnostics {
             for text in [diagnostic.message] + diagnostic.trace {
                 guard let range = text.range(of: "typstkit-package-missing:") else { continue }
                 let tail = text[range.upperBound...]
-                let token = tail.prefix(while: { !$0.isWhitespace })
+                let token = tail.prefix(while: {
+                    $0.unicodeScalars.allSatisfy { !terminators.contains($0) }
+                })
                 if let spec = TypstPackageSpec(String(token)) {
                     specs.insert(spec)
                 }
