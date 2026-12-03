@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+
+jobs:
+  test:
+    name: Test (macOS) + conformance
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin, aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios, aarch64-apple-ios-macabi, x86_64-apple-ios-macabi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Rust unit + stress tests
+        run: cargo test --manifest-path rust/Cargo.toml -p typst-kit-core
+
+      - name: Build XCFramework (all tier-2 slices)
+        run: bash scripts/build-xcframework.sh
+
+      - name: Swift test suite
+        run: swift test
+
+      - name: Conformance corpus vs official CLI
+        run: |
+          brew install typst
+          EXPORT_BIN="$PWD/rust/target/release/examples/export"
+          if [ ! -x "$EXPORT_BIN" ]; then
+            (cd rust && cargo build --release --example export -p typst-kit-core)
+          fi
+          EXPORT_BIN="$EXPORT_BIN" bash scripts/conformance.sh
+
+  ios-simulator:
+    name: iOS Simulator validation
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Compile document on iOS Simulator
+        run: bash scripts/test-ios-sim.sh
+
+  hygiene:
+    name: Dependency hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: cargo audit
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: License file coverage is current
+        run: |
+          python3 scripts/generate-licenses.py > /tmp/licenses-check.txt 2>/dev/null
+          if ! diff -q /tmp/licenses-check.txt THIRD_PARTY_LICENSES > /dev/null; then
+            echo "::warning::THIRD_PARTY_LICENSES is stale — regenerate with scripts/generate-licenses.py"
+          fi
