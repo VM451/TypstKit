@@ -68,7 +68,7 @@ Releases distribute the XCFramework as a versioned binary target — consumers
 need nothing but SwiftPM:
 
 ```swift
-.package(url: "https://github.com/<owner>/TypstKit", from: "0.1.0")
+.package(url: "https://github.com/VM451/TypstKit", from: "0.1.1")
 ```
 
 > During development the package uses a locally-built XCFramework; see
