@@ -33,9 +33,21 @@ fi
 
 cd "$RUST_DIR"
 
+# Deployment target per platform (OS 27 baseline). rustc reads these at
+# link time for Apple targets.
+deployment_env() {
+    case "$1" in
+        *-darwin)   echo "MACOSX_DEPLOYMENT_TARGET=27.0" ;;
+        *-macabi)   echo "IPHONEOS_DEPLOYMENT_TARGET=27.0" ;;
+        *-visionos*) echo "XROS_DEPLOYMENT_TARGET=27.0" ;;
+        *-ios*)     echo "IPHONEOS_DEPLOYMENT_TARGET=27.0" ;;
+    esac
+}
+
 cargo_build() {
     local target="$1"
     echo "==> cargo build ($PROFILE) for $target"
+    export $(deployment_env "$target")
     if [ "$PROFILE" = "release" ]; then
         $HEAVY cargo build --release --target "$target" -p typst-kit-core
     else
@@ -46,6 +58,7 @@ cargo_build() {
 cargo_build_std() {
     local target="$1"
     echo "==> cargo +nightly build -Zbuild-std ($PROFILE) for $target"
+    export $(deployment_env "$target")
     if [ "$PROFILE" = "release" ]; then
         $HEAVY cargo +nightly build --release -Zbuild-std --target "$target" -p typst-kit-core
     else

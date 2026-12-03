@@ -43,6 +43,9 @@ public actor TypstCompiler {
         public var packageCacheDirectory: URL?
         /// Worker thread stack size in bytes; `nil` uses a 64 MiB default.
         public var compileStackSize: Int?
+        /// Experimental HTML export (upstream marks it in-development).
+        /// Requires an XCFramework built with `--features html`.
+        public var enableExperimentalHTML: Bool = false
 
         public init() {}
     }
@@ -64,7 +67,7 @@ public actor TypstCompiler {
                     fontPaths: configuration.fonts.fileURLs.map(\.path),
                     inputs: configuration.inputs,
                     packageRoot: configuration.packageCacheDirectory?.path,
-                    enableHtml: false,
+                    enableHtml: configuration.enableExperimentalHTML,
                     stackSizeBytes: configuration.compileStackSize.map { UInt64($0) }
                 )
             )

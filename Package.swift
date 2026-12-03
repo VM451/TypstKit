@@ -52,7 +52,8 @@ let package = Package(
         // Hand-written public API.
         .target(
             name: "TypstKit",
-            dependencies: ["TypstKitFFI"]
+            dependencies: ["TypstKitFFI"],
+            resources: [.copy("Resources/PrivacyInfo.xcprivacy")]
         ),
         .testTarget(
             name: "TypstKitTests",
