@@ -99,6 +99,9 @@ task.cancel()  // the compile stops cooperatively and yields .cancelled
 Requirements: Xcode, a Rust toolchain (`rustup`), and the target triples in
 `scripts/build-xcframework.sh`.
 
+The example app project is generated: run `xcodegen generate` inside
+`Examples/TypstKitDemo/` before opening it.
+
 ```sh
 scripts/build-xcframework.sh   # all tier-2 slices, release, into build/xcframework/
 scripts/generate-bindings.sh   # regenerate UniFFI Swift bindings after FFI changes
