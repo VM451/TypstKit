@@ -58,6 +58,9 @@ pub struct EngineConfig {
     /// `<root>/<namespace>/<name>/<version>/`. Required to resolve
     /// `@preview/...` imports; the host downloads packages into it.
     pub package_root: Option<String>,
+    /// Root directory of an on-disk project. In-memory files take
+    /// precedence over disk contents at the same path.
+    pub project_root: Option<String>,
     /// Enable the experimental HTML target.
     pub enable_html: bool,
     /// Worker thread stack size in bytes; `None` uses 64 MiB.
@@ -154,6 +157,7 @@ impl TypstEngine {
         let mem: MemoryFiles = Default::default();
         let loader = KitLoader {
             files: mem.clone(),
+            project_root: config.project_root.map(PathBuf::from),
             package_root: config.package_root.map(PathBuf::from),
             cancel: cancel.clone(),
         };

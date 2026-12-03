@@ -49,6 +49,10 @@ pub fn normalize_path(path: &str) -> String {
 pub struct KitLoader {
     /// Shared in-memory project files.
     pub files: MemoryFiles,
+    /// Root directory of the on-disk project, if any. In-memory files take
+    /// precedence, so a host can overlay unsaved editor buffers onto a
+    /// project directory.
+    pub project_root: Option<PathBuf>,
     /// Root directory for resolved packages, laid out as
     /// `<root>/<namespace>/<name>/<version>/`.
     pub package_root: Option<PathBuf>,
@@ -77,12 +81,22 @@ impl FileLoader for KitLoader {
         match id.root() {
             VirtualRoot::Project => {
                 let key = id.vpath().get_with_slash();
-                self.files.read().get(key).cloned().ok_or_else(|| {
-                    FileError::Other(Some(ecow::eco_format!(
-                        "file not found in project: {}",
-                        id.vpath().get_without_slash()
-                    )))
-                })
+                if let Some(bytes) = self.files.read().get(key).cloned() {
+                    return Ok(bytes);
+                }
+                if let Some(root) = &self.project_root {
+                    let path = id
+                        .vpath()
+                        .realize(root)
+                        .map_err(|_| FileError::AccessDenied)?;
+                    return std::fs::read(&path)
+                        .map(Bytes::new)
+                        .map_err(|err| FileError::from_io(err, &path));
+                }
+                Err(FileError::Other(Some(ecow::eco_format!(
+                    "file not found in project: {}",
+                    id.vpath().get_without_slash()
+                ))))
             }
             VirtualRoot::Package(spec) => {
                 let dir = self.package_dir(spec)?;
