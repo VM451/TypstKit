@@ -96,3 +96,29 @@ visionOS XROS 27.0).
 - NEXT: physical-device validation; size optimization (zip 803 MB,
   linked slice ~56 MB); DocC docs; visionOS tier-3 (nightly build-std);
   HTML export stays M6.
+
+## Size optimization: bitcode stripping (proven, rollout in progress)
+
+- Root cause of the ~800 MB distribution: every object compiled with
+  cargo fat LTO carries an embedded `__LLVM,__bitcode` section. It is
+  pure dead weight: LTO already consumed it rustc-side, and Apple's
+  linker CANNOT parse rust's newer LLVM bitcode (`Not an int attribute`
+  error from nm) — so ld never uses it. Measured: 52.6% of the main
+  crate object, ~79% of typical dependency objects, 72% of the whole
+  macOS arm64 archive.
+- `-C embed-bitcode=no` is REJECTED as incompatible with `-C lto`, so
+  post-processing is the only path.
+- Tooling landed: `scripts/strip-bitcode.py` (python ar parser/rewriter
+  handling BSD extended names + duplicate members; apple `ar` has NO -N
+  flag so extraction-by-index is impossible — hence the parser) and
+  `scripts/strip-xcframework-bitcode.sh` (thins, strips, re-lipos every
+  slice in place). rust-objcopy needs
+  DYLD_FALLBACK_LIBRARY_PATH=~/.rustup/toolchains/stable-aarch64-apple-darwin/lib
+  or it dies with libLLVM.dylib missing.
+- Validated: stripped archive 312 -> 91 MB macOS arm64; C link test
+  pulling 20 FFI symbols links and runs.
+- IN PROGRESS at last commit: full xcframework strip running in
+  background (log /tmp/xcf-strip.log), then MUST: swift test against
+  stripped slices, re-zip, compare checksum, decide on replacing the
+  0.1.0 release asset (update checksum in Package.swift if replaced;
+  original bytes preserved in the published zip).
