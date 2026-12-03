@@ -11,10 +11,12 @@ RUST_DIR="$ROOT/rust"
 DEVICE="${1:-9DD9F916-5A9F-4A57-8D7F-BE7207BD3902}"  # iPhone 18 Pro
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
-echo "==> building export example for aarch64-apple-ios-sim"
-(cd "$RUST_DIR" && IPHONEOS_DEPLOYMENT_TARGET=27.0 cargo build --example export --target aarch64-apple-ios-sim -p typst-kit-core 2>&1 | tail -2)
+PROFILE="${PROFILE:-release}"
+if [ "$PROFILE" = release ]; then CARGO_PROFILE_FLAG=--release; else CARGO_PROFILE_FLAG=; fi
+echo "==> building export example for aarch64-apple-ios-sim ($PROFILE)"
+(cd "$RUST_DIR" && IPHONEOS_DEPLOYMENT_TARGET=27.0 cargo build $CARGO_PROFILE_FLAG --example export --target aarch64-apple-ios-sim -p typst-kit-core 2>&1 | tail -2)
 
-BIN="$RUST_DIR/target/aarch64-apple-ios-sim/debug/examples/export"
+BIN="$RUST_DIR/target/aarch64-apple-ios-sim/$PROFILE/examples/export"
 [ -x "$BIN" ] || { echo "missing binary: $BIN" >&2; exit 1; }
 
 WORK=/tmp/typstkit-sim-test
