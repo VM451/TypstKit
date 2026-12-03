@@ -41,7 +41,7 @@ deployment_env() {
     case "$1" in
         *-darwin)   echo "MACOSX_DEPLOYMENT_TARGET=13.0" ;;
         *-macabi)   echo "IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
-        *-visionos*) echo "XROS_DEPLOYMENT_TARGET=27.0" ;;
+        *-visionos*) echo "XROS_DEPLOYMENT_TARGET=1.0" ;;
         *-ios*)     echo "IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
     esac
 }
@@ -61,6 +61,19 @@ cargo_build_std() {
     local target="$1"
     echo "==> cargo +nightly build -Zbuild-std ($PROFILE) for $target"
     export $(deployment_env "$target")
+    # psm 0.1.x (via stacker <- typst-eval) selects Mach-O vs ELF assembly
+    # through a CFG_TARGET_OS_* preprocessor conditional that does not know
+    # visionos, falling into the ELF branch and failing with unknown
+    # directives. visionOS arm64 uses the identical Mach-O aapcs64 assembly
+    # as iOS, so injecting the ios define is correct. Scoped to cc-crates
+    # for this target only.
+    case "$target" in
+        *-visionos*)
+            local cflags_var="CFLAGS_${target//-/_}"
+            export "$cflags_var=-DCFG_TARGET_OS_ios"
+            export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+            ;;
+    esac
     if [ "$PROFILE" = "release" ]; then
         $HEAVY cargo +nightly build --release -Zbuild-std --target "$target" -p typst-kit-core
     else
