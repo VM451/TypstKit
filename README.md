@@ -79,18 +79,13 @@ need nothing but SwiftPM:
 ```swift
 var configuration = TypstCompiler.Configuration()
 configuration.packages = .downloadOnDemand(cache: .automatic)  // or .disabled / .prebundled(at:)
-configuration.fonts.includeSystemFonts = true                  // default: embedded only
+configuration.fonts.includeSystem = true                       // default: embedded only
+configuration.fonts.data = [fontData]                          // Data blobs
+configuration.fonts.fileURLs = [fontsDirectory]                // font files or directories
 configuration.inputs = ["title": "Report"]                     // visible as sys.inputs
 configuration.enableExperimentalHTML = false
 
 let compiler = try TypstCompiler(configuration: configuration)
-```
-
-Fonts can be added explicitly:
-
-```swift
-try compiler.addFont(data)            // Data blob
-try compiler.addFonts(at: directory)  // every font file in a directory
 ```
 
 Cancellation uses ordinary structured concurrency:
