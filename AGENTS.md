@@ -79,23 +79,20 @@ visionOS XROS 27.0).
 
 ## Status / roadmap
 
-- M0 VALIDATED — macOS, iOS simulator (runtime screenshot proof), and
-  consumer integration at the iOS 16 minimum. Final release XCFramework
-  passes scripts/validate-release.sh 5/5: slice integrity (iOS 16.0 /
-  macOS 13.0 embedded, correct sentinel), swift test 24/24, cargo test
-  9/9 (incl. RSS leak check + 2000-deep recursion stress), conformance
-  13/13 byte-identical SVG / pixel-identical PNG, demo consumer build.
-  Physical-device validation: app signed+installed on iPad _A1Y_, but
-  launch blocked on manual device unlock — retry devicectl launch when
-  the user unlocks it, then capture the TYPSTKIT-VALIDATION os_log line.
-- Min OS decided: iOS 16 / macOS 13. x86_64-apple-ios (Intel sim) is
-  tier-2 — do not reclassify it with the nightly targets.
-- M2 release mechanics proven: scripts/release.sh zips (547 MB) +
-  checksums correctly; publishing blocked on git remote (user decision).
-- M3 package system complete incl. FR-15 custom providers and FR-16
-  progress events; tar extraction hardened (caps, PAX, sanitization).
-- NEXT: physical-device validation when unlocked; git remote + first
-  GitHub release (scripts assume VM451/TypstKit placeholder); Catalyst
-  slices (macabi tier-2) as a fast follow; conformance corpus growth;
-  size optimization investigation (embedded-fonts off, icu trimming);
-  M5 DocC/CI. HTML export stays out of v1 API (M6).
+- M0 VALIDATED (macOS + iOS simulator + consumer integration at iOS 16).
+- M1 core compile, M3 fonts/packages — complete and tested.
+- M2 DONE: public repo github.com/VM451/TypstKit, tag 0.1.0 pushed,
+  GitHub release published with the 803 MB four-slice XCFramework asset,
+  and a fresh consumer project validated end-to-end (`.package(url:)` ->
+  first PDF, checksum verified). Commit after release-asset rewrite:
+  `build(release): point binary target at 0.1.0 release asset`.
+- CI: .github/workflows/ci.yml (rust tests, all slices, swift test,
+  conformance, iOS-sim job, audit/licences hygiene). Untested on runners
+  — first real run may need fixes.
+- Physical-device validation still blocked: app signed+installed on iPad
+  _A1Y_ but launch needs manual unlock; device connection also flaky.
+  Retry `xcrun devicectl device process launch --device
+  00008101-001E31C00CA3A01E dev.typstkit.TypstKitDemo` when unlocked.
+- NEXT: physical-device validation; size optimization (zip 803 MB,
+  linked slice ~56 MB); DocC docs; visionOS tier-3 (nightly build-std);
+  HTML export stays M6.

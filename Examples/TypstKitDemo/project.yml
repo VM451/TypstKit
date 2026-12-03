@@ -19,6 +19,21 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: dev.typstkit.TypstKitDemo
+  TypstKitDemoMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "13.0"
+    sources:
+      - Sources
+    dependencies:
+      - package: TypstKit
+        product: TypstKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.typstkit.TypstKitDemo.mac
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: TV65VT5D4V
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: TV65VT5D4V
         TARGETED_DEVICE_FAMILY: "1,2"

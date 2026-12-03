@@ -2,6 +2,19 @@ import OSLog
 import SwiftUI
 import TypstKit
 
+#if os(macOS)
+typealias PlatformImage = NSImage
+func swiftUIImage(_ image: PlatformImage) -> Image { Image(nsImage: image) }
+#else
+typealias PlatformImage = UIImage
+func swiftUIImage(_ image: PlatformImage) -> Image { Image(uiImage: image) }
+#endif
+extension PlatformImage {
+    convenience init?(pngData: Data) {
+        self.init(data: pngData)
+    }
+}
+
 private let log = Logger(subsystem: "dev.typstkit.TypstKitDemo", category: "validation")
 
 @main
@@ -15,7 +28,7 @@ struct TypstKitDemoApp: App {
 
 struct DemoView: View {
     @State private var status = "Compiling…"
-    @State private var pageImage: UIImage?
+    @State private var pageImage: PlatformImage?
     @State private var detail = ""
 
     var body: some View {
@@ -25,7 +38,7 @@ struct DemoView: View {
             Text(status)
                 .font(.body)
             if let pageImage {
-                Image(uiImage: pageImage)
+                swiftUIImage(pageImage)
                     .resizable()
                     .scaledToFit()
                     .border(Color.gray.opacity(0.3))
@@ -63,7 +76,7 @@ struct DemoView: View {
                 await MainActor.run {
                     status = "Compiled \(document.pageCount) page(s) in \(elapsed)"
                     detail = "PDF \(pdf.count / 1024) KB · PNG \(png.count / 1024) KB · \(warnings.count) warning(s) · Typst \(TypstKit.typstVersion)"
-                    pageImage = UIImage(data: png)
+                    pageImage = PlatformImage(pngData: png)
                 }
             case .failure(let diagnostics):
                 log.error("TYPSTKIT-VALIDATION compile-failed \(diagnostics.map(\.message).joined(separator: " | "), privacy: .public)")
