@@ -1,15 +1,15 @@
 # TypstKit
 
-Native Typst for Apple platforms — embeds the **upstream, unmodified** Typst
-compiler (Rust) as a pre-built XCFramework with an idiomatic async Swift API.
-
-> Unofficial wrapper. "Typst" is a trademark of the Typst project.
+Compile [Typst](https://typst.app) documents to PDF, PNG and SVG inside native
+Apple apps — iOS, iPadOS and macOS — by embedding the **unmodified upstream
+Typst 0.15.1 compiler** as a prebuilt XCFramework. No Rust toolchain, no CLI,
+no WASM, no reimplementation.
 
 ```swift
 import TypstKit
 
 let compiler = try TypstCompiler()
-try await compiler.setSource("= Hello\n#lorem(40)", for: "main.typ")
+await compiler.setSource("= Hello\n#lorem(40)", for: "main.typ")
 
 switch await compiler.compile(main: "main.typ") {
 case .success(let document, let warnings):
@@ -23,27 +23,118 @@ case .cancelled:
 }
 ```
 
-Status: **Milestone 0/1 in progress** — see `docs/PRD.md`.
+## Why not a rewrite?
 
-## Layout
+Typst's layout engine, math typesetting, text shaping, show/set rules,
+scripting language and incremental compilation are large and subtle; a Swift
+rewrite drifts from upstream with every release. TypstKit wraps the upstream
+Rust implementation through a small FFI layer and validates fidelity with a
+conformance harness: the test corpus currently renders **byte-identical SVG
+and pixel-identical PNG output** compared to the official `typst` CLI 0.15.1
+(see `scripts/conformance.sh`).
 
-- `Package.swift` — SwiftPM manifest (binaryTarget + generated FFI + public API)
-- `Sources/TypstKit/` — hand-written public Swift API
-- `Sources/TypstKitFFI/` — UniFFI-generated Swift bindings (regenerate, don't edit)
-- `Sources/TypstKitFFIC/` — clang shim carrying the generated FFI header
-- `rust/typst-kit-core/` — thin Rust glue crate over upstream typst crates
-- `scripts/build-xcframework.sh` — builds all slices, assembles `TypstKitFFICore.xcframework`
-- `scripts/generate-bindings.sh` — regenerates UniFFI bindings + FFI header
+## Features
 
-## Hacking
+- **Upstream fidelity** — the real compiler, pinned `=0.15.1`, unmodified
+- **Idiomatic Swift 6 API** — `async`/`await`, `Sendable`, typed errors,
+  structured diagnostics with UTF-8/UTF-16 ranges
+- **PDF, PNG, SVG export** — HTML available behind a config flag
+  (experimental upstream)
+- **Multi-file projects** — in-memory virtual files, optionally overlaid on
+  a disk directory (security-scoped URL friendly)
+- **`@preview` packages** — download-on-demand from the official registry
+  with MD5 verification, atomic caching, offline reuse; pre-bundled and
+  fully offline modes
+- **Fonts** — embedded Typst defaults plus custom font blobs/paths and
+  optional system fonts
+- **Cancellation** — `Task` cancellation cooperatively interrupts compiles
+- **Panic containment** — Rust panics never cross the FFI boundary
+- **App Store safe** — static linking, no JIT, no private APIs, privacy
+  manifest included, network use only when package download is enabled
 
-Requires: Rust stable (+nightly for tier-3 targets), Xcode, macOS.
+## Platform support
 
-```sh
-cd rust && cargo test -p typst-kit-core   # pure-Rust validation
-scripts/build-xcframework.sh              # tier-2 slices (macOS, iOS, iOS-sim)
-scripts/generate-bindings.sh              # regenerate Swift bindings
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
+| Platform              | Status                          |
+| --------------------- | ------------------------------- |
+| macOS 13+ (arm64/x86_64) | validated end-to-end         |
+| iOS/iPadOS 16+ device | validated on hardware           |
+| iOS Simulator         | validated end-to-end            |
+| Mac Catalyst          | slices planned (tier-2)         |
+| visionOS              | tier-3, deferred (needs nightly)|
+
+## Installation
+
+Releases distribute the XCFramework as a versioned binary target — consumers
+need nothing but SwiftPM:
+
+```swift
+.package(url: "https://github.com/<owner>/TypstKit", from: "0.1.0")
 ```
 
-Bundled Typst version: **0.15.1** (`TypstCompiler.typstVersion`).
+> During development the package uses a locally-built XCFramework; see
+> *Building from source* below.
+
+## Configuration
+
+```swift
+var configuration = TypstCompiler.Configuration()
+configuration.packages = .downloadOnDemand(cache: .automatic)  // or .disabled / .prebundled(at:)
+configuration.fonts.includeSystemFonts = true                  // default: embedded only
+configuration.inputs = ["title": "Report"]                     // visible as sys.inputs
+configuration.enableExperimentalHTML = false
+
+let compiler = try TypstCompiler(configuration: configuration)
+```
+
+Fonts can be added explicitly:
+
+```swift
+try compiler.addFont(data)            // Data blob
+try compiler.addFonts(at: directory)  // every font file in a directory
+```
+
+Cancellation uses ordinary structured concurrency:
+
+```swift
+let task = Task { await compiler.compile(main: "main.typ") }
+task.cancel()  // the compile stops cooperatively and yields .cancelled
+```
+
+## Building from source
+
+Requirements: Xcode, a Rust toolchain (`rustup`), and the target triples in
+`scripts/build-xcframework.sh`.
+
+```sh
+scripts/build-xcframework.sh   # all tier-2 slices, release, into build/xcframework/
+scripts/generate-bindings.sh   # regenerate UniFFI Swift bindings after FFI changes
+swift test                     # full Swift test suite (macOS)
+scripts/conformance.sh         # diff corpus output against the official typst CLI
+scripts/test-ios-sim.sh        # compile a document on the iOS Simulator
+```
+
+Bump the pinned Typst version in `rust/typst-kit-core/Cargo.toml`, rebuild,
+regenerate, and run the conformance suite — the upgrade path is mechanical
+by design (PRD section 10).
+
+## Repository layout
+
+```
+Package.swift             SwiftPM manifest (binary target + Swift layer)
+Sources/TypstKit/         public Swift API (actors, diagnostics, packages)
+Sources/TypstKitFFI/      generated UniFFI bindings — do not edit
+rust/typst-kit-core/      Rust FFI crate: custom World, engine, exports
+Tests/TypstKitTests/      swift-testing suites
+Tests/Conformance/corpus/ fidelity corpus diffed against the official CLI
+scripts/                  build, bindings, release, conformance, sim harness
+Examples/TypstKitDemo/    minimal iOS app consuming the package via SwiftPM
+docs/PRD.md               the product requirements document
+```
+
+## License and notices
+
+Typst itself is Apache-2.0; TypstKit is an **unofficial** wrapper — "Typst"
+is a trademark of the Typst project. Bundled fonts carry their own licenses
+(mostly OFL). Registry packages downloaded at runtime have per-package
+licenses; apps that pre-bundle packages must surface those licenses in their
+acknowledgements.
