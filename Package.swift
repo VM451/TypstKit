@@ -19,7 +19,7 @@ let ffiCoreTarget: Target = useLocal
     : .binaryTarget(
         name: "TypstKitFFICore",
         url: "https://github.com/VM451/TypstKit/releases/download/0.1.0/TypstKitFFICore.xcframework.zip",
-        checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+        checksum: "484cf9253399ebd95fb091927bd94b8b3f73dd86fd95e14d0d2a89e678935e14"
     )
 
 let package = Package(
