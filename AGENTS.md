@@ -79,27 +79,23 @@ visionOS XROS 27.0).
 
 ## Status / roadmap
 
-- M0 VALIDATED on macOS + iOS simulator + demo app:
-  - swift test 17/17 green against release XCFramework (compile,
-    concurrency/cancellation, package spec/cache/download, end-to-end
-    @preview download-on-demand compile against live registry).
-  - iOS sim: raw export example compiles under simctl spawn, SVG
-    byte-identical to CLI; TypstKitDemo app (Examples/TypstKitDemo,
-    xcodegen) consumes the package via local SwiftPM path, compiles a
-    doc in ~42ms on sim and renders the page in SwiftUI. Physical iPad
-    install+signing verified; launch requires manual device unlock.
-  - M0 decision: min OS iOS 16 / macOS 13 (PRD section 9 proposal accepted).
-- IN PROGRESS (as of 2026-12-03 late): clean rebuild of all 4 tier-2
-  release slices with corrected deployment targets (was 27.0, now iOS
-  16.0 / macOS 13.0). cargo does not fingerprint env vars — target dirs
-  were cleaned. Log: /tmp/xcf-rebuild-minos.log. Backup of validated v27
-  XCFramework: /tmp/typstkit-xcf-v27-backup. After completion:
-  re-verify sentinel strings in all slices, re-run swift test, drop
-  demo app deploymentTarget back to 16-17, re-run sim harness.
-- NEXT after rebuild: physical-device validation (iPad launch), then
-  M2 release mechanics (release.sh dry run), conformance corpus in-repo,
-  tar-extraction security audit (path traversal, memory bounds), stress
-  tests (M4), DocC + example polish (M5).
-- Cancel-while-queued race documented in TypstCompiler.compile (M4).
-- HTML export feature exists in Rust (`--features html`) but is not yet
-  exposed in the Swift config — wire-up is done, needs validation.
+- M0 VALIDATED — macOS, iOS simulator (runtime screenshot proof), and
+  consumer integration at the iOS 16 minimum. Final release XCFramework
+  passes scripts/validate-release.sh 5/5: slice integrity (iOS 16.0 /
+  macOS 13.0 embedded, correct sentinel), swift test 24/24, cargo test
+  9/9 (incl. RSS leak check + 2000-deep recursion stress), conformance
+  13/13 byte-identical SVG / pixel-identical PNG, demo consumer build.
+  Physical-device validation: app signed+installed on iPad _A1Y_, but
+  launch blocked on manual device unlock — retry devicectl launch when
+  the user unlocks it, then capture the TYPSTKIT-VALIDATION os_log line.
+- Min OS decided: iOS 16 / macOS 13. x86_64-apple-ios (Intel sim) is
+  tier-2 — do not reclassify it with the nightly targets.
+- M2 release mechanics proven: scripts/release.sh zips (547 MB) +
+  checksums correctly; publishing blocked on git remote (user decision).
+- M3 package system complete incl. FR-15 custom providers and FR-16
+  progress events; tar extraction hardened (caps, PAX, sanitization).
+- NEXT: physical-device validation when unlocked; git remote + first
+  GitHub release (scripts assume VM451/TypstKit placeholder); Catalyst
+  slices (macabi tier-2) as a fast follow; conformance corpus growth;
+  size optimization investigation (embedded-fonts off, icu trimming);
+  M5 DocC/CI. HTML export stays out of v1 API (M6).
