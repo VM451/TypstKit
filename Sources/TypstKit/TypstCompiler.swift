@@ -37,10 +37,8 @@ public actor TypstCompiler {
         public var fonts: Fonts = .default
         /// `sys.inputs` entries visible to the document.
         public var inputs: [String: String] = [:]
-        /// Root directory of the Typst package cache, laid out as
-        /// `<root>/<namespace>/<name>/<version>/`. Required to resolve
-        /// `@preview/...` imports.
-        public var packageCacheDirectory: URL?
+        /// How `@preview/...` package imports are resolved (FR-13/14/16).
+        public var packages: PackageResolution = .disabled
         /// Worker thread stack size in bytes; `nil` uses a 64 MiB default.
         public var compileStackSize: Int?
         /// Experimental HTML export (upstream marks it in-development).
@@ -57,7 +55,19 @@ public actor TypstCompiler {
     public static var typstVersion: String { "0.15.1" }
 
     /// Creates a compiler.
+    private let resolution: PackageResolution
+
     public init(configuration: Configuration = .init()) throws {
+        resolution = configuration.packages
+        let packageRootPath: String?
+        switch configuration.packages {
+        case .disabled:
+            packageRootPath = nil
+        case .downloadOnDemand(let cache):
+            packageRootPath = cache.directory.path
+        case .prebundled(let url):
+            packageRootPath = url.path
+        }
         do {
             engine = try TypstKitFFI.TypstEngine(
                 config: TypstKitFFI.EngineConfig(
@@ -66,7 +76,8 @@ public actor TypstCompiler {
                     fontData: configuration.fonts.data,
                     fontPaths: configuration.fonts.fileURLs.map(\.path),
                     inputs: configuration.inputs,
-                    packageRoot: configuration.packageCacheDirectory?.path,
+                    packageRoot: packageRootPath,
+                    projectRoot: nil,
                     enableHtml: configuration.enableExperimentalHTML,
                     stackSizeBytes: configuration.compileStackSize.map { UInt64($0) }
                 )
@@ -101,7 +112,35 @@ public actor TypstCompiler {
     /// `main.typ`).
     ///
     /// Cancelling the awaiting task requests cancellation of the compile.
+    /// When package resolution is `.downloadOnDemand`, missing `@preview`
+    /// packages are downloaded between attempts (FR-13); the number of
+    /// retries is bounded.
     public func compile(main: String) async -> CompilationResult {
+        var attempt = 0
+        var resolved: Set<TypstPackageSpec> = []
+        while true {
+            let result = await compileOnce(main: main)
+            guard case .failure(let diagnostics) = result,
+                  case .downloadOnDemand(let cache) = resolution,
+                  attempt < 8
+            else { return result }
+
+            let missing = Self.missingPackageSpecs(in: diagnostics).subtracting(resolved)
+            guard !missing.isEmpty else { return result }
+
+            let downloader = PackageDownloader(cache: cache)
+            let failures = await downloader.ensureAll(Array(missing))
+            // Anything that failed to download stays missing: further
+            // retries cannot make progress, so surface the original
+            // diagnostics.
+            if !failures.isEmpty { return result }
+            resolved.formUnion(missing)
+            attempt += 1
+        }
+    }
+
+    /// One compile attempt on the engine's serial queue.
+    private func compileOnce(main: String) async -> CompilationResult {
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 queue.async { [engine] in
@@ -112,6 +151,23 @@ public actor TypstCompiler {
         } onCancel: { [engine] in
             engine.cancel()
         }
+    }
+
+    /// Extracts package specs from the Rust loader's machine-parseable
+    /// sentinel diagnostics (`typstkit-package-missing:@preview/x:1.0.0`).
+    static func missingPackageSpecs(in diagnostics: [TypstDiagnostic]) -> Set<TypstPackageSpec> {
+        var specs: Set<TypstPackageSpec> = []
+        for diagnostic in diagnostics {
+            for text in [diagnostic.message] + diagnostic.trace {
+                guard let range = text.range(of: "typstkit-package-missing:") else { continue }
+                let tail = text[range.upperBound...]
+                let token = tail.prefix(while: { !$0.isWhitespace })
+                if let spec = TypstPackageSpec(String(token)) {
+                    specs.insert(spec)
+                }
+            }
+        }
+        return specs
     }
 
     /// Requests cancellation of the in-flight compile, if any.

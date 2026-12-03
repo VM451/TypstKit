@@ -19,6 +19,12 @@ use typst_kit::datetime::Time;
 use typst_kit::files::{FileLoader, FileStore};
 use typst_kit::fonts::FontStore;
 
+/// Machine-parseable diagnostic prefix emitted when a package import
+/// cannot be resolved. The host scans compile diagnostics for this prefix,
+/// downloads the package, and retries. Everything after the prefix up to
+/// the first whitespace is the package spec (`@preview/name:version`).
+pub const PACKAGE_MISSING_PREFIX: &str = "typstkit-package-missing:";
+
 /// Panic payload used for cooperative cancellation. When a compile is
 /// cancelled, world accesses panic with this payload; it is caught at the
 /// FFI boundary and mapped to a cancellation outcome instead of a crash.
@@ -65,13 +71,21 @@ impl KitLoader {
     fn package_dir(&self, spec: &typst::syntax::package::PackageSpec) -> FileResult<PathBuf> {
         let root = self.package_root.as_ref().ok_or_else(|| {
             FileError::Other(Some(ecow::eco_format!(
-                "package {spec} was requested but no package storage is configured"
+                "{PACKAGE_MISSING_PREFIX}{spec} (no package storage configured)"
             )))
         })?;
-        Ok(root
+        let dir = root
             .join(spec.namespace.as_str())
             .join(spec.name.as_str())
-            .join(spec.version.to_string()))
+            .join(spec.version.to_string());
+        if !dir.is_dir() {
+            // Machine-parseable sentinel: the host downloads the package
+            // and retries compilation.
+            return Err(FileError::Other(Some(ecow::eco_format!(
+                "{PACKAGE_MISSING_PREFIX}{spec}"
+            ))));
+        }
+        Ok(dir)
     }
 }
 

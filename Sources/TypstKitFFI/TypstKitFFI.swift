@@ -1109,6 +1109,11 @@ public struct EngineConfig: Equatable, Hashable {
      */
     public let packageRoot: String?
     /**
+     * Root directory of an on-disk project. In-memory files take
+     * precedence over disk contents at the same path.
+     */
+    public let projectRoot: String?
+    /**
      * Enable the experimental HTML target.
      */
     public let enableHtml: Bool
@@ -1145,6 +1150,10 @@ public struct EngineConfig: Equatable, Hashable {
          * `@preview/...` imports; the host downloads packages into it.
          */packageRoot: String?, 
         /**
+         * Root directory of an on-disk project. In-memory files take
+         * precedence over disk contents at the same path.
+         */projectRoot: String?, 
+        /**
          * Enable the experimental HTML target.
          */enableHtml: Bool, 
         /**
@@ -1156,6 +1165,7 @@ public struct EngineConfig: Equatable, Hashable {
         self.fontPaths = fontPaths
         self.inputs = inputs
         self.packageRoot = packageRoot
+        self.projectRoot = projectRoot
         self.enableHtml = enableHtml
         self.stackSizeBytes = stackSizeBytes
     }
@@ -1182,6 +1192,7 @@ public struct FfiConverterTypeEngineConfig: FfiConverterRustBuffer {
                 fontPaths: FfiConverterSequenceString.read(from: &buf), 
                 inputs: FfiConverterDictionaryStringString.read(from: &buf), 
                 packageRoot: FfiConverterOptionString.read(from: &buf), 
+                projectRoot: FfiConverterOptionString.read(from: &buf), 
                 enableHtml: FfiConverterBool.read(from: &buf), 
                 stackSizeBytes: FfiConverterOptionUInt64.read(from: &buf)
         )
@@ -1194,6 +1205,7 @@ public struct FfiConverterTypeEngineConfig: FfiConverterRustBuffer {
         FfiConverterSequenceString.write(value.fontPaths, into: &buf)
         FfiConverterDictionaryStringString.write(value.inputs, into: &buf)
         FfiConverterOptionString.write(value.packageRoot, into: &buf)
+        FfiConverterOptionString.write(value.projectRoot, into: &buf)
         FfiConverterBool.write(value.enableHtml, into: &buf)
         FfiConverterOptionUInt64.write(value.stackSizeBytes, into: &buf)
     }
