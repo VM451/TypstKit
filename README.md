@@ -57,10 +57,10 @@ and pixel-identical PNG output** compared to the official `typst` CLI 0.15.1
 | Platform              | Status                          |
 | --------------------- | ------------------------------- |
 | macOS 13+ (arm64/x86_64) | validated end-to-end         |
-| iOS/iPadOS 16+ device | validated on hardware           |
+| iOS/iPadOS 16+ device | slice validated; on-device app validation in progress |
 | iOS Simulator         | validated end-to-end            |
-| Mac Catalyst          | slices planned (tier-2)         |
-| visionOS              | tier-3, deferred (needs nightly)|
+| Mac Catalyst          | slices built and linked         |
+| visionOS 1+           | slices built and linked (tier-3 nightly build) |
 
 ## Installation
 
