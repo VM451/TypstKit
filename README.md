@@ -1,9 +1,23 @@
-# TypstKit
+<div align="center">
+<img src="assets/readme/hero.svg" width="100%" alt="TypstKit — compile Typst documents to PDF, SVG and PNG inside your iOS, macOS and visionOS app" />
+</div>
 
-Compile [Typst](https://typst.app) documents to PDF, PNG and SVG inside native
-Apple apps — iOS, iPadOS and macOS — by embedding the **unmodified upstream
-Typst 0.15.1 compiler** as a prebuilt XCFramework. No Rust toolchain, no CLI,
-no WASM, no reimplementation.
+<br/>
+
+TypstKit embeds the **unmodified upstream [Typst](https://typst.app) 0.15.1
+compiler** as a prebuilt XCFramework, behind an idiomatic Swift 6 API. The
+test corpus renders **byte-identical SVG and pixel-identical PNG output**
+compared to the official `typst` CLI — because it *is* the same compiler.
+
+## Quick start
+
+Add the package — consumers need nothing but SwiftPM:
+
+```swift
+.package(url: "https://github.com/VM451/TypstKit", from: "0.2.0")
+```
+
+Then compile your first document:
 
 ```swift
 import TypstKit
@@ -27,11 +41,14 @@ case .cancelled:
 
 Typst's layout engine, math typesetting, text shaping, show/set rules,
 scripting language and incremental compilation are large and subtle; a Swift
-rewrite drifts from upstream with every release. TypstKit wraps the upstream
-Rust implementation through a small FFI layer and validates fidelity with a
-conformance harness: the test corpus currently renders **byte-identical SVG
-and pixel-identical PNG output** compared to the official `typst` CLI 0.15.1
+rewrite drifts from upstream with every release. TypstKit instead wraps the
+upstream Rust implementation through a small FFI layer, and proves fidelity
+with a conformance harness that diffs output against the official CLI
 (see `scripts/conformance.sh`).
+
+<div align="center">
+<img src="assets/readme/how-it-works.svg" width="100%" alt="How TypstKit works — your app talks to the Swift API, which crosses a small UniFFI FFI boundary into the unmodified upstream Typst compiler and exports PDF, SVG and PNG" />
+</div>
 
 ## Features
 
@@ -61,18 +78,6 @@ and pixel-identical PNG output** compared to the official `typst` CLI 0.15.1
 | iOS Simulator         | validated end-to-end            |
 | Mac Catalyst          | slices built and linked         |
 | visionOS 1+           | slices built and linked (tier-3 nightly build) |
-
-## Installation
-
-Releases distribute the XCFramework as a versioned binary target — consumers
-need nothing but SwiftPM:
-
-```swift
-.package(url: "https://github.com/VM451/TypstKit", from: "0.1.1")
-```
-
-> During development the package uses a locally-built XCFramework; see
-> *Building from source* below.
 
 ## Configuration
 

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330"
+     role="img" aria-labelledby="t d">
+  <title id="t">How TypstKit works</title>
+  <desc id="d">Swift code talks to the TypstKit Swift API, which crosses a small UniFFI FFI boundary into the unmodified upstream Typst Rust compiler, and exports PDF, SVG and PNG data back to the app.</desc>
+
+  <defs>
+    <pattern id="bl" width="40" height="26" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="25.5" x2="40" y2="25.5" stroke="#F2EDE4" stroke-width="0.6" opacity="0.05"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3FA9C9"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="330" rx="24" fill="#0F141A"/>
+  <rect width="1200" height="330" rx="24" fill="url(#bl)"/>
+
+  <!-- stage 1: your app -->
+  <g transform="translate(52 62)">
+    <rect width="250" height="210" rx="16" fill="#161D26" stroke="#2A3542" stroke-width="1"/>
+    <text x="24" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15"
+          letter-spacing="2" fill="#3FA9C9">YOUR APP</text>
+    <text x="24" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#F2EDE4">main.typ</text>
+    <text x="24" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#F2EDE4">images + fonts</text>
+    <text x="24" y="140" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#F2EDE4">@preview packages</text>
+    <text x="24" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15" fill="#7A8494">in-memory virtual files</text>
+  </g>
+
+  <!-- arrow 1 -->
+  <line x1="310" y1="167" x2="366" y2="167" stroke="#3FA9C9" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- stage 2: typstkit -->
+  <g transform="translate(380 34)">
+    <rect width="440" height="266" rx="16" fill="#161D26" stroke="#3FA9C9" stroke-width="1.4"/>
+    <text x="24" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15"
+          letter-spacing="2" fill="#3FA9C9">TYPSTKIT</text>
+
+    <rect x="24" y="60" width="392" height="58" rx="10" fill="#1D2632"/>
+    <text x="44" y="84" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#F2EDE4">Swift 6 API — actor, async/await</text>
+    <text x="44" y="106" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" fill="#7A8494">typed errors · diagnostics · cancellation</text>
+
+    <text x="210" y="142" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13"
+          fill="#3FA9C9" text-anchor="middle" letter-spacing="1.5">UNIFFI FFI</text>
+    <line x1="44" y1="132" x2="130" y2="132" stroke="#2A3542" stroke-width="1"/>
+    <line x1="290" y1="132" x2="396" y2="132" stroke="#2A3542" stroke-width="1"/>
+
+    <rect x="24" y="154" width="392" height="88" rx="10" fill="#1D2632"/>
+    <text x="44" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#F2EDE4">Typst 0.15.1 compiler</text>
+    <text x="44" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" fill="#7A8494">upstream Rust, pinned and unmodified</text>
+    <text x="44" y="228" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" fill="#7A8494">layout · math · shaping · scripting</text>
+  </g>
+
+  <!-- arrow 2 -->
+  <line x1="828" y1="167" x2="884" y2="167" stroke="#3FA9C9" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- stage 3: output -->
+  <g transform="translate(898 62)">
+    <rect width="250" height="210" rx="16" fill="#161D26" stroke="#2A3542" stroke-width="1"/>
+    <text x="24" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15"
+          letter-spacing="2" fill="#3FA9C9">OUTPUT</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17">
+      <rect x="24" y="58" width="92" height="34" rx="8" fill="#1D2632" stroke="#3FA9C9" stroke-width="1"/>
+      <text x="70" y="81" fill="#F2EDE4" text-anchor="middle">PDF</text>
+      <rect x="128" y="58" width="92" height="34" rx="8" fill="#1D2632" stroke="#3FA9C9" stroke-width="1"/>
+      <text x="174" y="81" fill="#F2EDE4" text-anchor="middle">SVG</text>
+      <rect x="24" y="102" width="92" height="34" rx="8" fill="#1D2632" stroke="#3FA9C9" stroke-width="1"/>
+      <text x="70" y="125" fill="#F2EDE4" text-anchor="middle">PNG</text>
+    </g>
+    <text x="24" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15" fill="#7A8494">plain Data — no files required</text>
+  </g>
+</svg>
