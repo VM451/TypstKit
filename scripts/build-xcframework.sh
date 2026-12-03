@@ -152,6 +152,12 @@ fi
 echo "==> creating TypstKitFFICore.xcframework"
 xcodebuild -create-xcframework "${XCF_ARGS[@]}" -output "$OUT_DIR/TypstKitFFICore.xcframework"
 
+# Strip vestigial embedded LLVM bitcode (~70% of archive size). The
+# bitcode is unusable downstream: fat LTO already consumed it rustc-side
+# and Apple's linker cannot parse rust's newer bitcode format.
+echo "==> stripping embedded bitcode"
+bash "$(dirname "$0")/strip-xcframework-bitcode.sh" "$OUT_DIR/TypstKitFFICore.xcframework"
+
 echo "==> done: $OUT_DIR/TypstKitFFICore.xcframework"
 
 # Size report per slice.
