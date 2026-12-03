@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release-version:
+        description: "Version to release (e.g. 0.2.0); empty = plain CI run"
+        required: false
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -86,3 +91,51 @@ jobs:
           if ! diff -q /tmp/licenses-check.txt THIRD_PARTY_LICENSES > /dev/null; then
             echo "::warning::THIRD_PARTY_LICENSES is stale — regenerate with scripts/generate-licenses.py"
           fi
+
+  release:
+    name: Publish release asset (tags only)
+    runs-on: macos-15
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.release-version != ''
+    needs: [test, ios-simulator]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin, aarch64-apple-ios, aarch64-apple-ios-sim, x86_64-apple-ios, aarch64-apple-ios-macabi, x86_64-apple-ios-macabi
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build all slices including tier-3 visionOS
+        run: bash scripts/build-xcframework.sh --with-tier3
+      - name: Package release asset and rewrite Package.swift
+        run: bash scripts/release.sh "${{ inputs.release-version }}" --rewrite
+      - name: Commit checksum, tag, and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Package.swift
+          if ! git diff --cached --quiet; then
+            git commit -m "build(release): point binary target at ${{ inputs.release-version }} release asset"
+          fi
+          git push origin HEAD:main
+          # Tag AFTER the checksum commit so consumers resolving the tag
+          # fetch a Package.swift whose checksum matches the uploaded asset.
+          git tag "${{ inputs.release-version }}"
+          git push origin "${{ inputs.release-version }}"
+      - name: Create GitHub release with asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release-version }}
+          files: build/release/TypstKitFFICore.xcframework.zip
+          body: |
+            Automated release. Slice matrix: macOS arm64+x86_64, iOS device,
+            iOS simulator arm64+x86_64, Mac Catalyst arm64+x86_64, visionOS
+            device+simulator. Minimums: iOS 16 / macOS 13 / visionOS 1.
