@@ -25,10 +25,21 @@ any network:
 configuration.packages = .prebundled(at: bundlePackagesURL)
 ```
 
-To pre-populate the directory, mirror the registry layout:
-`<root>/<namespace>/<name>/<version>/…` — the simplest way is compiling a
-document once with download-on-demand and copying the cache contents into
-your bundle. Bundled packages carry their own licenses — surface them in
+Use the vendoring tool in the package repository to populate the
+directory — it mirrors the registry layout, verifies archive checksums
+and copies license files for your acknowledgements:
+
+```sh
+# explicit specs
+scripts/vendor-packages.py --out ./VendorPackages cetz@0.3.1
+
+# or scan your .typ files for @preview imports
+scripts/vendor-packages.py --out ./VendorPackages --scan ./Documents
+```
+
+Then pass the output directory to ``PackageResolution/prebundled(at:)``
+and ship it in your app bundle. Bundled packages carry their own
+licenses — the tool collects them under `LICENSES/`; surface them in
 your app's acknowledgements.
 
 ## Custom resolution

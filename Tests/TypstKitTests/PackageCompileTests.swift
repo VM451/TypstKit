@@ -99,3 +99,40 @@ func customProviderResolution() async throws {
         Issue.record("unexpected cancellation")
     }
 }
+
+@Test("Pre-bundled package resolution compiles offline (FR-14)")
+func prebundledResolution() async throws {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    // Mirror what scripts/vendor-packages.py produces:
+    // <root>/<namespace>/<name>/<version>/{typst.toml,lib.typ}
+    let packageDir = directory
+        .appendingPathComponent("preview", isDirectory: true)
+        .appendingPathComponent("fixture-pkg", isDirectory: true)
+        .appendingPathComponent("1.0.0", isDirectory: true)
+    try FileManager.default.createDirectory(at: packageDir, withIntermediateDirectories: true)
+    try """
+    [package]
+    name = "fixture-pkg"
+    version = "1.0.0"
+    entrypoint = "lib.typ"
+    """.write(to: packageDir.appendingPathComponent("typst.toml"), atomically: true, encoding: .utf8)
+    try "#let bundled-value = [resolved-from-bundle]".write(
+        to: packageDir.appendingPathComponent("lib.typ"), atomically: true, encoding: .utf8
+    )
+
+    var configuration = TypstCompiler.Configuration()
+    configuration.packages = .prebundled(at: directory)
+    let compiler = try TypstCompiler(configuration: configuration)
+    await compiler.setSource(
+        "#import \"@preview/fixture-pkg:1.0.0\": *\n#bundled-value",
+        for: "main.typ"
+    )
+    let result = await compiler.compile(main: "main.typ")
+    guard case .success = result else {
+        Issue.record("expected success from pre-bundled package, got \(result)")
+        return
+    }
+}
