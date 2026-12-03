@@ -11,7 +11,7 @@ FAILED=0
 step() { echo; echo "=== $1"; }
 
 step "1/5 slice integrity: sentinel + deployment targets"
-for slice in macos-arm64_x86_64 ios-arm64 ios-arm64-simulator; do
+for slice in macos-arm64_x86_64 ios-arm64 ios-arm64_x86_64-simulator; do
     lib="build/xcframework/TypstKitFFICore.xcframework/$slice/libtypst_kit_core.a"
     refs=$(strings -a "$lib" 2>/dev/null | grep -c "typstkit-package-missing" || true)
     echo "  $slice: $refs sentinel refs"
@@ -19,7 +19,7 @@ for slice in macos-arm64_x86_64 ios-arm64 ios-arm64-simulator; do
 done
 python3 - <<'PYEOF'
 import subprocess, sys
-for slice in ["macos-arm64_x86_64", "ios-arm64", "ios-arm64-simulator"]:
+for slice in ["macos-arm64_x86_64", "ios-arm64", "ios-arm64_x86_64-simulator"]:
     lib = f"build/xcframework/TypstKitFFICore.xcframework/{slice}/libtypst_kit_core.a"
     out = subprocess.run(["otool", "-l", lib], capture_output=True, text=True).stdout
     blocks = [b for b in out.split("cmd ") if "LC_BUILD_VERSION" in b]
