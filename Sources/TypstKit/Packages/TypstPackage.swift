@@ -44,6 +44,27 @@ public enum PackageResolution: Sendable {
     /// Resolve only from a pre-populated directory the host ships or
     /// manages (FR-14). No network.
     case prebundled(at: URL)
+    /// Full host control (FR-15): a custom provider materializes missing
+    /// packages — private registries, `@local` packages, test fixtures.
+    /// The root directory is both where the provider writes and where the
+    /// compiler looks packages up.
+    case custom(provider: PackageProvider, root: URL)
+}
+
+/// Host-implemented package resolver (FR-15).
+///
+/// The compiler calls ``materialize(spec:into:)`` when compilation hits a
+/// missing package. Implementations must place the package contents at
+/// `<into>/<namespace>/<name>/<version>/` (the compiler's lookup layout)
+/// and return. Throwing surfaces the original compile diagnostics.
+///
+/// Implementations must be thread-safe; calls may overlap for distinct
+/// packages.
+public protocol PackageProvider: Sendable {
+    /// Materializes the package contents for `spec` under the given root
+    /// directory. The root is the compiler's package lookup root; create
+    /// `<root>/<namespace>/<name>/<version>/` with the package files.
+    func materialize(spec: TypstPackageSpec, into root: URL) async throws
 }
 
 /// A package cache location (FR-17).

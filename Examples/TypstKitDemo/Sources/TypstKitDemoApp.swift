@@ -1,5 +1,8 @@
+import OSLog
 import SwiftUI
 import TypstKit
+
+private let log = Logger(subsystem: "dev.typstkit.TypstKitDemo", category: "validation")
 
 @main
 struct TypstKitDemoApp: App {
@@ -56,12 +59,14 @@ struct DemoView: View {
             case .success(let document, let warnings):
                 let pdf = try document.exportPDF(.init())
                 let png = try document.renderPage(0, pixelsPerPoint: 2.0)
+                log.info("TYPSTKIT-VALIDATION pages=\(document.pageCount) pdfBytes=\(pdf.count) pngBytes=\(png.count) warnings=\(warnings.count)")
                 await MainActor.run {
                     status = "Compiled \(document.pageCount) page(s) in \(elapsed)"
                     detail = "PDF \(pdf.count / 1024) KB · PNG \(png.count / 1024) KB · \(warnings.count) warning(s) · Typst \(TypstKit.typstVersion)"
                     pageImage = UIImage(data: png)
                 }
             case .failure(let diagnostics):
+                log.error("TYPSTKIT-VALIDATION compile-failed \(diagnostics.map(\.message).joined(separator: " | "), privacy: .public)")
                 await MainActor.run {
                     status = "Compile failed"
                     detail = diagnostics.map(\.message).joined(separator: "\n")

@@ -11,6 +11,7 @@ fn engine() -> std::sync::Arc<TypstEngine> {
         font_paths: vec![],
         inputs: Default::default(),
         package_root: None,
+        project_root: None,
         enable_html: false,
         stack_size_bytes: None,
     })
@@ -77,6 +78,7 @@ fn inputs_visible_in_document() {
         font_paths: vec![],
         inputs: [("title".to_string(), "Report".to_string())].into_iter().collect(),
         package_root: None,
+        project_root: None,
         enable_html: false,
         stack_size_bytes: None,
     })

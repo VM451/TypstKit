@@ -70,11 +70,8 @@ struct ArchiveSecurityTests {
         let compressed = TarBuilder.gzip(bomb)
         #expect(compressed.count < 2 * 1024 * 1024)
 
-        let previous = TarArchive.maxInflatedSize
-        TarArchive.maxInflatedSize = 64 * 1024 * 1024
-        defer { TarArchive.maxInflatedSize = previous }
         #expect(throws: ArchiveFormatError.self) {
-            try TarArchive.gunzip(compressed)
+            try TarArchive.gunzip(compressed, maxInflatedSize: 64 * 1024 * 1024)
         }
     }
 

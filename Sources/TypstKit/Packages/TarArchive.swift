@@ -14,17 +14,18 @@ struct ArchiveFormatError: Error {
 /// (no symlinks/devices/fifos), and the downloader sanitizes every entry
 /// path before writing.
 enum TarArchive {
-    /// Maximum decompressed archive size accepted, in bytes. Registry
-    /// packages are typically a few hundred kilobytes; this is generous.
-    static var maxInflatedSize = 256 * 1024 * 1024
+    /// Default maximum decompressed archive size accepted, in bytes.
+    /// Registry packages are typically a few hundred kilobytes; this is
+    /// generous.
+    static let defaultMaxInflatedSize = 256 * 1024 * 1024
 
     /// Maximum number of files extracted from one archive.
-    static var maxEntries = 50_000
+    static let maxEntries = 50_000
 
     /// Inflates gzip data using zlib's automatic gzip/zlib detection.
     /// Throws when the decompressed payload exceeds `maxInflatedSize`
     /// rather than exhausting host memory.
-    static func gunzip(_ data: Data) throws -> Data {
+    static func gunzip(_ data: Data, maxInflatedSize: Int = defaultMaxInflatedSize) throws -> Data {
         var stream = z_stream()
         var status = withUnsafeMutablePointer(to: &stream) { ptr in
             inflateInit2_(ptr, 15 + 32, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size))

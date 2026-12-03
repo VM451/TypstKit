@@ -39,8 +39,21 @@ public actor TypstCompiler {
         public var inputs: [String: String] = [:]
         /// How `@preview/...` package imports are resolved (FR-13/14/16).
         public var packages: PackageResolution = .disabled
+        /// Progress and failure events for package downloads (FR-16).
+        /// Called from arbitrary threads; must be `Sendable`-safe.
+        public var onPackageEvent: (@Sendable (PackageDownloader.Event) -> Void)?
         /// Worker thread stack size in bytes; `nil` uses a 64 MiB default.
         public var compileStackSize: Int?
+        /// On-disk project directory backing the virtual file system
+        /// (FR-4). In-memory files set with ``setSource(_:for:)`` and
+        /// ``setFile(_:for:)`` shadow same-named disk files — the editor
+        /// pattern of dirty buffers over a saved project.
+        ///
+        /// Sandboxed hosts using security-scoped bookmarks must call
+        /// `startAccessingSecurityScopedResource()` themselves and keep
+        /// access alive for the compiler's lifetime; the Rust layer reads
+        /// files directly and cannot manage scope.
+        public var projectRoot: URL?
         public init() {}
     }
 
@@ -52,9 +65,11 @@ public actor TypstCompiler {
 
     /// Creates a compiler.
     private let resolution: PackageResolution
+    private let packageEventHandler: (@Sendable (PackageDownloader.Event) -> Void)?
 
     public init(configuration: Configuration = .init()) throws {
         resolution = configuration.packages
+        packageEventHandler = configuration.onPackageEvent
         let packageRootPath: String?
         switch configuration.packages {
         case .disabled:
@@ -63,6 +78,8 @@ public actor TypstCompiler {
             packageRootPath = cache.directory.path
         case .prebundled(let url):
             packageRootPath = url.path
+        case .custom(_, let root):
+            packageRootPath = root.path
         }
         do {
             engine = try TypstKitFFI.TypstEngine(
@@ -73,7 +90,7 @@ public actor TypstCompiler {
                     fontPaths: configuration.fonts.fileURLs.map(\.path),
                     inputs: configuration.inputs,
                     packageRoot: packageRootPath,
-                    projectRoot: nil,
+                    projectRoot: configuration.projectRoot?.path,
                     enableHtml: false,  // HTML export is M6; typst-html is not compiled in
                     stackSizeBytes: configuration.compileStackSize.map { UInt64($0) }
                 )
@@ -116,17 +133,22 @@ public actor TypstCompiler {
         var resolved: Set<TypstPackageSpec> = []
         while true {
             let result = await compileOnce(main: main)
-            guard case .failure(let diagnostics) = result,
-                  case .downloadOnDemand(let cache) = resolution,
-                  attempt < 8
-            else { return result }
+            guard case .failure(let diagnostics) = result, attempt < 8 else { return result }
 
             let missing = Self.missingPackageSpecs(in: diagnostics).subtracting(resolved)
             guard !missing.isEmpty else { return result }
 
-            let downloader = PackageDownloader(cache: cache)
-            let failures = await downloader.ensureAll(Array(missing))
-            // Anything that failed to download stays missing: further
+            let failures: [TypstPackageSpec: Error]
+            switch resolution {
+            case .downloadOnDemand(let cache):
+                let downloader = PackageDownloader(cache: cache, onEvent: packageEventHandler)
+                failures = await downloader.ensureAll(Array(missing))
+            case .custom(let provider, let root):
+                failures = await Self.materializeAll(missing, with: provider, into: root)
+            case .disabled, .prebundled:
+                return result
+            }
+            // Anything that failed to resolve stays missing: further
             // retries cannot make progress, so surface the original
             // diagnostics.
             if !failures.isEmpty { return result }
@@ -146,6 +168,32 @@ public actor TypstCompiler {
             }
         } onCancel: { [engine] in
             engine.cancel()
+        }
+    }
+
+
+    /// Resolves missing specs through a custom provider, in parallel.
+    private static func materializeAll(
+        _ specs: Set<TypstPackageSpec>,
+        with provider: PackageProvider,
+        into root: URL
+    ) async -> [TypstPackageSpec: Error] {
+        await withTaskGroup(of: (TypstPackageSpec, Error?).self) { group in
+            for spec in specs {
+                group.addTask {
+                    do {
+                        try await provider.materialize(spec: spec, into: root)
+                        return (spec, nil)
+                    } catch {
+                        return (spec, error)
+                    }
+                }
+            }
+            var failures: [TypstPackageSpec: Error] = [:]
+            for await (spec, error) in group {
+                if let error { failures[spec] = error }
+            }
+            return failures
         }
     }
 

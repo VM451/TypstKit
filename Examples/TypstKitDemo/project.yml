@@ -9,7 +9,7 @@ targets:
   TypstKitDemo:
     type: application
     platform: iOS
-    deploymentTarget: "27.0"
+    deploymentTarget: "16.0"
     sources:
       - Sources
     dependencies:

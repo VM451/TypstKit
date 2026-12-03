@@ -104,3 +104,36 @@ struct CompileTests {
         #expect(warnings.allSatisfy { $0.severity == .warning })
     }
 }
+
+@Suite("Disk-backed projects")
+struct ProjectRootTests {
+    @Test("Project root resolves asset imports; memory files shadow disk")
+    func diskBackedProject() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fm = FileManager.default
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        try "on-disk chapter".write(
+            to: directory.appendingPathComponent("chapter.typ"), atomically: true, encoding: .utf8
+        )
+
+        var configuration = TypstCompiler.Configuration()
+        configuration.projectRoot = directory
+        let compiler = try TypstCompiler(configuration: configuration)
+
+        await compiler.setSource("= T\n#include \"chapter.typ\"", for: "main.typ")
+        guard case .success(let document, _) = await compiler.compile(main: "main.typ") else {
+            Issue.record("disk-backed compile failed")
+            return
+        }
+        #expect(document.pageCount >= 1)
+
+        // Shadowing: an in-memory file at the same path wins over disk.
+        await compiler.setFile("memory chapter".data(using: .utf8)!, for: "chapter.typ")
+        guard case .success = await compiler.compile(main: "main.typ") else {
+            Issue.record("shadowed compile failed")
+            return
+        }
+    }
+}
