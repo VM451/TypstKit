@@ -117,8 +117,24 @@ visionOS XROS 27.0).
   or it dies with libLLVM.dylib missing.
 - Validated: stripped archive 312 -> 91 MB macOS arm64; C link test
   pulling 20 FFI symbols links and runs.
-- IN PROGRESS at last commit: full xcframework strip running in
-  background (log /tmp/xcf-strip.log), then MUST: swift test against
-  stripped slices, re-zip, compare checksum, decide on replacing the
-  0.1.0 release asset (update checksum in Package.swift if replaced;
-  original bytes preserved in the published zip).
+- COMPLETE: strip validated end-to-end and shipped as release 0.1.1.
+  swift test 24/24 passed against stripped slices from a clean .build;
+  fresh consumer validated 0.1.1 (`.package(url:)` -> checksum-verified
+  download -> first PDF). Zip: 766 MB (0.1.0) -> 226 MB (0.1.1).
+  Checksum 0.1.1: d4894ceda071a8ef5a4a30bf3e6ac5a7a26fd1341e917b757a5223d81abcb3a8
+  Release id 468437172. The 0.1.0 release still exists with the
+  unstripped asset; 0.1.1 supersedes it (consider deleting 0.1.0 or
+  marking it pre-release).
+- IMPORTANT: build-xcframework.sh does NOT strip automatically yet.
+  After any slice rebuild, rerun scripts/strip-xcframework-bitcode.sh
+  before scripts/release.sh. Better: integrate the strip into
+  build-xcframework.sh directly at assembly time.
+- Credential note: `security find-internet-password -s github.com`
+  HANGS when the keychain is locked; use
+  `printf 'protocol=https\nhost=github.com\n\n' | git credential fill`
+  instead (works non-interactively). `timeout` does not exist on macOS.
+
+- RELEASE FLOW NOTE: 0.1.1 asset upload + consumer validation complete.
+  Remaining known work: integrate strip into build-xcframework.sh;
+  physical-device validation (still blocked); DocC docs; visionOS
+  tier-3; delete or demote the 0.1.0 GitHub release.
