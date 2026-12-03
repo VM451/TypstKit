@@ -134,7 +134,7 @@ visionOS XROS 27.0).
   `printf 'protocol=https\nhost=github.com\n\n' | git credential fill`
   instead (works non-interactively). `timeout` does not exist on macOS.
 
-- RELEASE FLOW NOTE: 0.1.1 asset upload + consumer validation complete.
+- RELEASE FLOW NOTE: 0.1.1 asset upload + consumer validation complete. DocC catalog landed (Sources/TypstKit/TypstKit.docc). CI running on runners — first full run UNVERIFIED at this writing; check https://github.com/VM451/TypstKit/actions and fix runner issues as they surface.
   Remaining known work: integrate strip into build-xcframework.sh;
   physical-device validation (still blocked); DocC docs; visionOS
   tier-3; delete or demote the 0.1.0 GitHub release.
