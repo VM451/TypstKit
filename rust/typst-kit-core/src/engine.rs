@@ -314,9 +314,12 @@ fn panic_message(payload: &Box<dyn std::any::Any + Send>) -> String {
 fn build_fonts(config: &EngineConfig) -> Result<FontStore, EngineError> {
     let mut store = FontStore::new();
 
+    #[cfg(feature = "embedded-fonts")]
     if config.include_embedded_fonts {
         store.extend(typst_kit::fonts::embedded());
     }
+    #[cfg(not(feature = "embedded-fonts"))]
+    let _ = config.include_embedded_fonts;
 
     for data in &config.font_data {
         register_font_bytes(&mut store, data.clone());

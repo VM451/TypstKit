@@ -16,8 +16,7 @@ typst-layout = "=0.15.1"
 typst-pdf = "=0.15.1"
 typst-svg = "=0.15.1"
 typst-render = "=0.15.1"
-typst-kit = { version = "=0.15.1", features = [
-    "embedded-fonts",
+typst-kit = { version = "=0.15.1", default-features = false, features = [
     "scan-fonts",
     "datetime",
     "universe-packages",
@@ -29,6 +28,9 @@ parking_lot = "0.12"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 
 [features]
-default = []
+default = ["embedded-fonts"]
+# Embed typst's default fonts (FR-10). Disable to shrink the binary when
+# the host always supplies its own fonts.
+embedded-fonts = ["typst-kit/embedded-fonts"]
 # Experimental HTML export (upstream marks it in-development).
 html = ["dep:typst-html"]
