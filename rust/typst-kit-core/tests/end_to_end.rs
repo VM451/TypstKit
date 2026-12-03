@@ -117,3 +117,72 @@ fn deterministic_output() {
     // a fixed timestamp is set — but structure should match in size closely.
     assert!((first.len() as i64 - second.len() as i64).abs() < 512);
 }
+
+/// RSS of the current process in bytes, via `ps` (macOS has no /proc).
+/// Test-only; failure to measure is not a test failure.
+fn rss_bytes() -> Option<u64> {
+    let output = std::process::Command::new("ps")
+        .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    text.trim().parse::<u64>().ok().map(|kb| kb * 1024)
+}
+
+#[test]
+fn engine_drop_recreate_does_not_leak() {
+    // PRD non-functional requirement: no leaks across repeated compiles.
+    // The strongest leak signal available without tooling: dropping the
+    // whole engine and building a fresh one must not grow RSS without
+    // bound. Some allocator fragmentation is expected, hence the generous
+    // threshold; a real leak of the world/fontdb would be tens of MB per
+    // iteration.
+    let source = "= Leak Test\n#lorem(30)";
+    for _ in 0..5 {
+        let engine = engine();
+        let outcome = compile(&engine, "main.typ", source);
+        assert!(matches!(outcome, CompileOutcome::Success { .. }));
+        drop(engine);
+    }
+    let baseline = rss_bytes().expect("rss measurable");
+    const ITERATIONS: usize = 30;
+    for _ in 0..ITERATIONS {
+        let engine = engine();
+        let outcome = compile(&engine, "main.typ", source);
+        assert!(matches!(outcome, CompileOutcome::Success { .. }));
+        drop(engine);
+    }
+    let after = rss_bytes().expect("rss measurable");
+    let growth = after.saturating_sub(baseline);
+    let budget = 40 * 1024 * 1024u64; // 40 MB total over 30 iterations
+    assert!(
+        growth < budget,
+        "memory grew {} bytes over {ITERATIONS} drop/recreate cycles (baseline {} -> {})",
+        growth, baseline, after
+    );
+}
+
+#[test]
+fn large_deeply_nested_document_compiles() {
+    // PRD stress dimension: deep recursion must not overflow the worker
+    // stack. Nest brackets ~2000 deep — far beyond what a default 512 KiB
+    // stack survives in debug builds.
+    let depth = 2000;
+    let mut source = String::from("= Deep\n");
+    for _ in 0..depth {
+        source.push_str("#[");
+    }
+    source.push_str("x");
+    for _ in 0..depth {
+        source.push(']');
+    }
+    source.push('\n');
+    let engine = engine();
+    let outcome = compile(&engine, "main.typ", &source);
+    // Either compiles or fails gracefully — the contract is that it never
+    // crashes the process.
+    match outcome {
+        CompileOutcome::Success { .. } | CompileOutcome::Failure { .. } => {}
+        CompileOutcome::Cancelled => panic!("unexpected cancellation"),
+    }
+}

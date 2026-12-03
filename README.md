@@ -38,8 +38,8 @@ and pixel-identical PNG output** compared to the official `typst` CLI 0.15.1
 - **Upstream fidelity** — the real compiler, pinned `=0.15.1`, unmodified
 - **Idiomatic Swift 6 API** — `async`/`await`, `Sendable`, typed errors,
   structured diagnostics with UTF-8/UTF-16 ranges
-- **PDF, PNG, SVG export** — HTML available behind a config flag
-  (experimental upstream)
+- **PDF, PNG, SVG export** — HTML export is planned later (milestone 6,
+  experimental upstream)
 - **Multi-file projects** — in-memory virtual files, optionally overlaid on
   a disk directory (security-scoped URL friendly)
 - **`@preview` packages** — download-on-demand from the official registry
@@ -83,7 +83,6 @@ configuration.fonts.includeSystem = true                       // default: embed
 configuration.fonts.data = [fontData]                          // Data blobs
 configuration.fonts.fileURLs = [fontsDirectory]                // font files or directories
 configuration.inputs = ["title": "Report"]                     // visible as sys.inputs
-configuration.enableExperimentalHTML = false
 
 let compiler = try TypstCompiler(configuration: configuration)
 ```

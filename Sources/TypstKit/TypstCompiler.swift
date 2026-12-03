@@ -41,10 +41,6 @@ public actor TypstCompiler {
         public var packages: PackageResolution = .disabled
         /// Worker thread stack size in bytes; `nil` uses a 64 MiB default.
         public var compileStackSize: Int?
-        /// Experimental HTML export (upstream marks it in-development).
-        /// Requires an XCFramework built with `--features html`.
-        public var enableExperimentalHTML: Bool = false
-
         public init() {}
     }
 
@@ -78,7 +74,7 @@ public actor TypstCompiler {
                     inputs: configuration.inputs,
                     packageRoot: packageRootPath,
                     projectRoot: nil,
-                    enableHtml: configuration.enableExperimentalHTML,
+                    enableHtml: false,  // HTML export is M6; typst-html is not compiled in
                     stackSizeBytes: configuration.compileStackSize.map { UInt64($0) }
                 )
             )
