@@ -33,14 +33,16 @@ fi
 
 cd "$RUST_DIR"
 
-# Deployment target per platform (OS 27 baseline). rustc reads these at
-# link time for Apple targets.
+# Deployment target per platform. Milestone-0 decision (PRD section 9):
+# iOS 16 / macOS 13 minimums. rustc reads these at compile time for Apple
+# targets; note cargo does not fingerprint env vars, so changing these
+# requires a clean rebuild of affected targets.
 deployment_env() {
     case "$1" in
-        *-darwin)   echo "MACOSX_DEPLOYMENT_TARGET=27.0" ;;
-        *-macabi)   echo "IPHONEOS_DEPLOYMENT_TARGET=27.0" ;;
+        *-darwin)   echo "MACOSX_DEPLOYMENT_TARGET=13.0" ;;
+        *-macabi)   echo "IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
         *-visionos*) echo "XROS_DEPLOYMENT_TARGET=27.0" ;;
-        *-ios*)     echo "IPHONEOS_DEPLOYMENT_TARGET=27.0" ;;
+        *-ios*)     echo "IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
     esac
 }
 

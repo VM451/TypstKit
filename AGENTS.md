@@ -51,14 +51,55 @@ visionOS XROS 27.0).
   (scan-fonts/universe-packages also enabled).
 - Conformance smoke (tmp corpus): SVG byte-identical to CLI, PNG zero
   pixel diffs, PDF same pages/fonts within 1% size (timestamps/IDs only).
+- Real-world conformance: 92-page Thai co-op report (complex-script
+  shaping, system fonts, 31 assets) — pages 1/2/92 pixel-identical to CLI.
+- FR-6 measured (debug): cold 663ms, warm no-op 709us, small-edit 25ms —
+  memoization survives compiles (typst-cli watch semantics).
+- typst wraps file errors as `failed to load file (<raw>)` — the
+  missing-package sentinel is always paren-wrapped in practice; extract
+  tokens by terminating at spec-invalid characters, NOT whitespace.
+- `simctl spawn` runs raw ios-sim binaries directly (no app bundle);
+  spawned processes see host /tmp paths. Harness: scripts/test-ios-sim.sh.
+- Registry: packages.typst.org/<ns>/<name>-<version>.tar.gz, gzip tar,
+  content-md5 header for verification.
+- Signing on this host: Apple Development cert + team TV65VT5D4V work with
+  `-allowProvisioningUpdates` for the iPad (_A1Y_ iPad10th gen, iOS 27.2.1).
+  xcodegen 2.46 is installed for generating example projects.
+- xcodegen app projects need GENERATE_INFOPLIST_FILE: YES or an explicit
+  Info.plist or code signing fails with a confusing error.
+
+## Binary size measurements (fat LTO, codegen-units=1, strip)
+
+- Static archives are ~299 MB per ios slice / ~602 MB macos lipo — these
+  are misleading; the linker dead-strips per object.
+- Linked+stripped into a trivial binary: 56 MB for both macos-arm64 and
+  ios-arm64 (without dropping embedded fonts). Dominated by typst's own
+  icu/hayro/font data. `embedded-fonts` cargo feature gates the font
+  payload (FR-10) but the compiler data dominates regardless.
 
 ## Status / roadmap
 
-- M0 spike: macOS end-to-end DONE (6+6 tests green). Remaining: release
-  slices, iOS-sim/device validation, size measurement.
-- FR-6 note: FileStore + fonts + library are long-lived across compiles,
-  but `files.reset()` runs per compile — verify comemo cache hit rates
-  before optimizing; typst-cli watch semantics are the reference.
+- M0 VALIDATED on macOS + iOS simulator + demo app:
+  - swift test 17/17 green against release XCFramework (compile,
+    concurrency/cancellation, package spec/cache/download, end-to-end
+    @preview download-on-demand compile against live registry).
+  - iOS sim: raw export example compiles under simctl spawn, SVG
+    byte-identical to CLI; TypstKitDemo app (Examples/TypstKitDemo,
+    xcodegen) consumes the package via local SwiftPM path, compiles a
+    doc in ~42ms on sim and renders the page in SwiftUI. Physical iPad
+    install+signing verified; launch requires manual device unlock.
+  - M0 decision: min OS iOS 16 / macOS 13 (PRD section 9 proposal accepted).
+- IN PROGRESS (as of 2026-12-03 late): clean rebuild of all 4 tier-2
+  release slices with corrected deployment targets (was 27.0, now iOS
+  16.0 / macOS 13.0). cargo does not fingerprint env vars — target dirs
+  were cleaned. Log: /tmp/xcf-rebuild-minos.log. Backup of validated v27
+  XCFramework: /tmp/typstkit-xcf-v27-backup. After completion:
+  re-verify sentinel strings in all slices, re-run swift test, drop
+  demo app deploymentTarget back to 16-17, re-run sim harness.
+- NEXT after rebuild: physical-device validation (iPad launch), then
+  M2 release mechanics (release.sh dry run), conformance corpus in-repo,
+  tar-extraction security audit (path traversal, memory bounds), stress
+  tests (M4), DocC + example polish (M5).
 - Cancel-while-queued race documented in TypstCompiler.compile (M4).
 - HTML export feature exists in Rust (`--features html`) but is not yet
-  exposed in the Swift config.
+  exposed in the Swift config — wire-up is done, needs validation.

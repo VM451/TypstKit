@@ -52,7 +52,7 @@ public actor TypstCompiler {
     private let queue = DispatchQueue(label: "typstkit.compile", qos: .userInitiated)
 
     /// The Typst version embedded in this build of TypstKit.
-    public static var typstVersion: String { "0.15.1" }
+    public static var typstVersion: String { TypstKit.typstVersion }
 
     /// Creates a compiler.
     private let resolution: PackageResolution

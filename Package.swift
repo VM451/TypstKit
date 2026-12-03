@@ -25,8 +25,8 @@ let ffiCoreTarget: Target = useLocal
 let package = Package(
     name: "TypstKit",
     platforms: [
-        .iOS(.v27),
-        .macOS(.v27),
+        .iOS(.v16),
+        .macOS(.v13),
         .visionOS(.v27)
     ],
     products: [

@@ -1,0 +1,26 @@
+name: TypstKitDemo
+options:
+  bundleIdPrefix: dev.typstkit
+  createIntermediateGroups: true
+packages:
+  TypstKit:
+    path: ../..
+targets:
+  TypstKitDemo:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - Sources
+    dependencies:
+      - package: TypstKit
+        product: TypstKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.typstkit.TypstKitDemo
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: TV65VT5D4V
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
