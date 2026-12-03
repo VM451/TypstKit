@@ -1,0 +1,15 @@
+# Swift / SwiftPM
+.build/
+.swiftpm/
+*.xcodeproj
+xcuserdata/
+DerivedData/
+
+# Rust
+rust/target/
+
+# Build artifacts (XCFramework assembly, generated intermediates)
+build/
+
+# OS noise
+.DS_Store

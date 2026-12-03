@@ -1,0 +1,15 @@
+[package]
+name = "uniffi-bindgen-tool"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Pinned to the same uniffi version as typst-kit-core through the workspace
+# lockfile. Generates Swift bindings with `cargo run -p uniffi-bindgen-tool`.
+
+[dependencies]
+uniffi = { version = "0.33", features = ["cli"] }
+
+[[bin]]
+name = "uniffi-bindgen-tool"
+path = "src/main.rs"

@@ -1,0 +1,4 @@
+[bindings.swift]
+module_name = "TypstKitFFI"
+ffi_module_name = "TypstKitFFIC"
+generate_immutable_records = true
