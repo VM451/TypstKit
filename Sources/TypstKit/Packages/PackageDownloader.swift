@@ -137,11 +137,7 @@ public actor PackageDownloader {
                 // Sanitize: strip leading / and ../ segments. Registry
                 // tarballs nest everything under one top-level directory;
                 // preserve the structure relative to it.
-                let safe = entry.name
-                    .split(separator: "/")
-                    .filter { $0 != ".." && $0 != "." && !$0.isEmpty }
-                    .joined(separator: "/")
-                guard !safe.isEmpty else { continue }
+                guard let safe = TarArchive.sanitizedPath(entry.name) else { continue }
                 let target = staging.appendingPathComponent(safe)
                 try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try entry.data.write(to: target, options: .atomic)
